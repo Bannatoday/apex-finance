@@ -35,6 +35,7 @@ const ApplicationDetail = lazy(() => import('./pages/admin/ApplicationDetail'));
 const BlogManagement = lazy(() => import('./pages/admin/BlogManagement'));
 const BlogEditor = lazy(() => import('./pages/admin/BlogEditor'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
+const TestimonialManagement = lazy(() => import('./pages/admin/TestimonialManagement'));
 
 function TaboolaPageTracker() {
   const location = useLocation();
@@ -85,6 +86,7 @@ function App() {
             <Route path="blog" element={<BlogManagement />} />
             <Route path="blog/new" element={<BlogEditor />} />
             <Route path="blog/edit/:id" element={<BlogEditor />} />
+            <Route path="testimonials" element={<TestimonialManagement />} />
             <Route path="settings" element={<Settings />} />
           </Route>
         </Routes>

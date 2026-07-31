@@ -11,7 +11,7 @@ const api = axios.create({
 
 // Add auth token to requests — prioritize admin token on admin routes, user token otherwise
 api.interceptors.request.use((config) => {
-  const isAdminRoute = config.url?.startsWith('/auth') || config.url?.startsWith('/applications') || config.url?.startsWith('/blog');
+  const isAdminRoute = config.url?.startsWith('/auth') || config.url?.startsWith('/applications') || config.url?.startsWith('/blog') || config.url?.startsWith('/testimonials');
   const adminToken = localStorage.getItem('adminToken');
   const userToken = localStorage.getItem('userToken');
 

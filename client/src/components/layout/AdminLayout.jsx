@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { HiHome, HiDocumentText, HiNewspaper, HiCog, HiLogout, HiMenu, HiX } from 'react-icons/hi';
+import { HiHome, HiDocumentText, HiNewspaper, HiCog, HiLogout, HiMenu, HiX, HiVideoCamera } from 'react-icons/hi';
 
 const sidebarLinks = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: HiHome },
   { name: 'Applications', path: '/admin/applications', icon: HiDocumentText },
   { name: 'Blog Posts', path: '/admin/blog', icon: HiNewspaper },
+  { name: 'Testimonials', path: '/admin/testimonials', icon: HiVideoCamera },
   { name: 'Settings', path: '/admin/settings', icon: HiCog },
 ];
 

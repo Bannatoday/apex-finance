@@ -47,6 +47,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/applications', require('./routes/applications'));
 app.use('/api/blog', require('./routes/blog'));
+app.use('/api/testimonials', require('./routes/testimonials'));
 app.use('/api/contact', require('./routes/contact'));
 app.use('/api/users', require('./routes/users'));
 
@@ -68,7 +69,8 @@ app.use((err, req, res, next) => {
   console.error('Server error:', err);
 
   if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ message: 'File size too large. Maximum size is 5MB.' });
+    const isVideo = req.originalUrl?.includes('/testimonials');
+    return res.status(400).json({ message: `File size too large. Maximum size is ${isVideo ? '100MB' : '5MB'}.` });
   }
 
   if (err.message && err.message.includes('Invalid file type')) {

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import api from '../api';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiShieldCheck, HiClock, HiCurrencyDollar, HiUserGroup, HiClipboardCheck, HiEye, HiArrowRight } from 'react-icons/hi';
@@ -39,61 +40,19 @@ const trustPoints = [
   { title: 'No Hidden Fees', desc: 'What you see is what you get. Zero hidden charges or origination fees.', icon: HiCurrencyDollar },
 ];
 
-const videoTestimonials = [
-  {
-    name: 'James Rodriguez',
-    location: 'Miami, FL',
-    loanType: 'Business Loan',
-    youtubeUrl: 'https://youtu.be/E38JTm_AzsY',
-    title: 'How Apex Finance helped me fund my restaurant',
-  },
-  {
-    name: 'Lisa Thompson',
-    location: 'Dallas, TX',
-    loanType: 'Mortgage Loan',
-    youtubeUrl: 'https://youtu.be/skhsLLdWjcA',
-    title: 'From renting to owning — our home buying story',
-  },
-  {
-    name: 'Robert Kim',
-    location: 'Seattle, WA',
-    loanType: 'Debt Consolidation',
-    youtubeUrl: 'https://youtu.be/_4q60v6ui7k',
-    title: 'Paying off $40K in debt with one simple loan',
-  },
-  {
-    name: 'Maria Santos',
-    location: 'Houston, TX',
-    loanType: 'Personal Loan',
-    youtubeUrl: 'https://youtu.be/txbiCQ_acpI',
-    title: 'Emergency funds when I needed them most',
-  },
-  {
-    name: 'Marcus Johnson',
-    location: 'New York, NY',
-    loanType: 'Mortgage Loan',
-    youtubeUrl: 'https://youtu.be/o19zLEznleM',
-    title: 'First-time homebuyer matched with a lender in 48 hours',
-  },
-  {
-    name: 'Sarah Williams',
-    location: 'Los Angeles, CA',
-    loanType: 'Auto Loan',
-    youtubeUrl: 'https://youtu.be/UyyB3ylDpbA',
-    title: 'Got my dream car with an amazing rate',
-  },
-];
+const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '') || '';
 
 export default function Home() {
   const [emiAmount, setEmiAmount] = useState(50000);
   const [emiRate, setEmiRate] = useState(8);
   const [emiTenure, setEmiTenure] = useState(36);
-  const [playingVideo, setPlayingVideo] = useState(null);
+  const [videoTestimonials, setVideoTestimonials] = useState([]);
 
-  const getYouTubeId = (url) => {
-    const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    return match ? match[1] : null;
-  };
+  useEffect(() => {
+    api.get('/testimonials/public')
+      .then(res => setVideoTestimonials(res.data))
+      .catch(err => console.error('Failed to load testimonials:', err));
+  }, []);
 
   const calculateEMI = () => {
     const p = emiAmount;
@@ -421,28 +380,33 @@ export default function Home() {
             viewport={{ once: true }}
             variants={staggerContainer}
           >
-            {videoTestimonials.map((vt, idx) => {
-              const videoId = getYouTubeId(vt.youtubeUrl);
-              return (
-                <motion.div
-                  key={idx}
-                  variants={fadeInUp}
-                  className="bg-white rounded-2xl overflow-hidden shadow-sm border border-border/50 hover:shadow-xl transition-all duration-300"
-                >
-                  <div className="relative aspect-video bg-dark">
-                    <iframe
-                      className="absolute inset-0 w-full h-full"
-                      src={`https://www.youtube.com/embed/${videoId}?rel=0`}
-                      title={`Testimonial ${idx + 1}`}
-                      frameBorder="0"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                    />
+            {videoTestimonials.map((vt, idx) => (
+              <motion.div
+                key={vt._id || idx}
+                variants={fadeInUp}
+                className="bg-white rounded-2xl overflow-hidden shadow-sm border border-border/50 hover:shadow-xl transition-all duration-300"
+              >
+                <div className="relative aspect-video bg-dark">
+                  <video
+                    className="absolute inset-0 w-full h-full object-cover"
+                    src={`${API_BASE}/${vt.videoUrl}`}
+                    controls
+                    preload="metadata"
+                    playsInline
+                  />
+                </div>
+                {(vt.name || vt.title) && (
+                  <div className="p-4">
+                    {vt.title && <p className="text-dark text-sm font-medium mb-1">{vt.title}</p>}
+                    <div className="flex items-center gap-2 text-xs text-muted">
+                      {vt.name && <span className="font-semibold text-dark">{vt.name}</span>}
+                      {vt.location && <span>• {vt.location}</span>}
+                      {vt.loanType && <span className="text-primary font-medium">• {vt.loanType}</span>}
+                    </div>
                   </div>
-                </motion.div>
-              );
-            })}
+                )}
+              </motion.div>
+            ))}
           </motion.div>
         </div>
       </section>

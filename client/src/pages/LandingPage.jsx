@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { tbolaLead } from '../utils/taboola';
+import api from '../api';
 import './LandingPage.css';
+
+const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '') || '';
 
 /* ─── icons (inline SVGs to avoid external deps) ─── */
 const StarIcon = () => (
@@ -31,14 +34,7 @@ const steps = [
   { num: '03', title: 'Get Your Options, Clearly Explained', desc: 'Your advisor walks you through what you qualify for in plain English. No pressure, no obligation. Just clarity on your real options.', icon: '✅' },
 ];
 
-const videoUrls = [
-  'https://youtu.be/E38JTm_AzsY',
-  'https://youtu.be/skhsLLdWjcA',
-  'https://youtu.be/_4q60v6ui7k',
-  'https://youtu.be/txbiCQ_acpI',
-  'https://youtu.be/o19zLEznleM',
-  'https://youtu.be/UyyB3ylDpbA',
-];
+
 
 const buyerTypes = [
   { icon: '🏡', label: 'First-Time Buyer' },
@@ -73,14 +69,15 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
-  const [playingVideo, setPlayingVideo] = useState(null);
+  const [videoTestimonials, setVideoTestimonials] = useState([]);
   const formTopRef = useRef(null);
   const formBottomRef = useRef(null);
 
-  const getYouTubeId = (url) => {
-    const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    return match ? match[1] : null;
-  };
+  useEffect(() => {
+    api.get('/testimonials/public')
+      .then(res => setVideoTestimonials(res.data))
+      .catch(err => console.error('Failed to load testimonials:', err));
+  }, []);
 
   // sticky header
   useEffect(() => {
@@ -196,24 +193,19 @@ export default function LandingPage() {
           <h2 className="lp-h2">Real People. Real Results.</h2>
           <p className="lp-section-sub">Hear from homebuyers who started exactly where you are right now.</p>
           <div className="lp-testimonials-grid">
-            {videoUrls.map((url, i) => {
-              const videoId = getYouTubeId(url);
-              return (
-                <div key={i} className="lp-testimonial-card">
-                  <div className="lp-video-placeholder">
-                    <iframe
-                      className="lp-video-iframe"
-                      src={`https://www.youtube.com/embed/${videoId}?rel=0`}
-                      title={`Testimonial ${i + 1}`}
-                      frameBorder="0"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                    />
-                  </div>
+            {videoTestimonials.map((t, i) => (
+              <div key={t._id || i} className="lp-testimonial-card">
+                <div className="lp-video-placeholder">
+                  <video
+                    className="lp-video-iframe"
+                    src={`${API_BASE}/${t.videoUrl}`}
+                    controls
+                    preload="metadata"
+                    playsInline
+                  />
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
           <p className="lp-disclaimer-sm">Results vary. Individual loan eligibility depends on personal financial profile.</p>
         </div>
