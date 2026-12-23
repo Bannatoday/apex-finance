@@ -50,8 +50,10 @@ const baseTemplate = (content) => `
 
 // Email 1: Application Received
 const applicationReceived = (application) => {
-  const { personalInfo, loanDetails, applicationId } = application;
+  const { personalInfo, loanDetails, applicationId, documents } = application;
   const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const uploadedDocCount = ['governmentIdFront', 'governmentIdBack', 'paystub', 'bankStatement']
+    .filter(k => documents && documents[k]).length;
   
   return {
     subject: 'We Received Your Loan Application — Apex Finance LLC',
@@ -63,18 +65,19 @@ const applicationReceived = (application) => {
         <p><strong>Application ID:</strong> ${applicationId}</p>
         <p><strong>Loan Type:</strong> ${loanDetails.type.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</p>
         <p><strong>Loan Amount:</strong> $${Number(loanDetails.amount).toLocaleString()}</p>
+        <p><strong>Documents Attached:</strong> ${uploadedDocCount > 0 ? `${uploadedDocCount} of 4 uploaded` : 'None yet (can be uploaded anytime)'}</p>
         <p><strong>Submitted On:</strong> ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
       </div>
       
       <p><strong>What happens next?</strong></p>
       <ol>
         <li>Our team reviews your application</li>
-        <li>We may contact you for additional documents</li>
-        <li>You'll receive a decision via email within 24-48 hours</li>
+        <li>We may contact you if any additional documents are needed</li>
+        <li>You'll receive an update via email within 24-48 hours</li>
       </ol>
       
       <p style="text-align:center;">
-        <a href="${clientUrl}/contact" class="btn">Contact Us</a>
+        <a href="${clientUrl}/track" class="btn">Track Application / Upload Docs</a>
       </p>
       
       <div class="divider"></div>
@@ -186,7 +189,20 @@ const rejected = (application) => {
 
 // Email 5: Admin Notification
 const adminNotification = (application) => {
-  const { personalInfo, loanDetails, financialInfo, applicationId } = application;
+  const { personalInfo, loanDetails, financialInfo, applicationId, documents } = application;
+  const docLabels = [
+    ['governmentIdFront', 'Government ID (Front)'],
+    ['governmentIdBack', 'Government ID (Back)'],
+    ['paystub', 'Recent Pay Stub'],
+    ['bankStatement', 'Bank Statement']
+  ];
+  const uploadedDocs = docLabels
+    .filter(([key]) => documents && documents[key])
+    .map(([, label]) => label);
+  const locationParts = [personalInfo.city, personalInfo.state, personalInfo.zip].filter(Boolean);
+  const locationStr = locationParts.length > 0 ? locationParts.join(', ') : 'Not provided';
+  const monthlyIncomeVal = Number(financialInfo?.monthlyIncome || 0);
+  const existingDebtVal = Number(financialInfo?.existingDebt || 0);
   
   return {
     subject: `New Loan Application Received #${applicationId}`,
@@ -196,6 +212,7 @@ const adminNotification = (application) => {
       
       <div class="info-box">
         <p><strong>Application ID:</strong> ${applicationId}</p>
+        <p><strong>Documents Uploaded:</strong> ${uploadedDocs.length > 0 ? `${uploadedDocs.length} of 4 (${uploadedDocs.join(', ')})` : 'None uploaded'}</p>
         <p><strong>Date:</strong> ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
       </div>
       
@@ -204,7 +221,7 @@ const adminNotification = (application) => {
         <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Name:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${personalInfo.firstName} ${personalInfo.lastName}</td></tr>
         <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Email:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${personalInfo.email}</td></tr>
         <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Phone:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${personalInfo.phone}</td></tr>
-        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Location:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${personalInfo.city}, ${personalInfo.state} ${personalInfo.zip}</td></tr>
+        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Location:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${locationStr}</td></tr>
       </table>
       
       <h3 style="color:#1B3A6B; margin-top:25px;">Loan Details</h3>
@@ -217,10 +234,10 @@ const adminNotification = (application) => {
       
       <h3 style="color:#1B3A6B; margin-top:25px;">Financial Info</h3>
       <table style="width:100%; border-collapse:collapse; font-size:14px;">
-        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Employment:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${financialInfo.employmentStatus}</td></tr>
-        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Monthly Income:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">$${Number(financialInfo.monthlyIncome).toLocaleString()}</td></tr>
-        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Credit Score:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${financialInfo.creditScore}</td></tr>
-        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Existing Debt:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">$${Number(financialInfo.existingDebt || 0).toLocaleString()}/mo</td></tr>
+        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Employment:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${financialInfo?.employmentStatus || 'Not provided'}</td></tr>
+        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Monthly Income:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">$${monthlyIncomeVal.toLocaleString()}</td></tr>
+        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Credit Score:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">${financialInfo?.creditScore || 'Not provided'}</td></tr>
+        <tr><td style="padding:8px; border-bottom:1px solid #eee;"><strong>Existing Debt:</strong></td><td style="padding:8px; border-bottom:1px solid #eee;">$${existingDebtVal.toLocaleString()}/mo</td></tr>
       </table>
       
       <p style="text-align:center; margin-top:25px;">

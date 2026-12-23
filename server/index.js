@@ -73,6 +73,10 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ message: `File size too large. Maximum size is ${isVideo ? '100MB' : '5MB'}.` });
   }
 
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ message: err.message || 'File upload error.' });
+  }
+
   if (err.message && err.message.includes('Invalid file type')) {
     return res.status(400).json({ message: err.message });
   }

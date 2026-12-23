@@ -8,6 +8,8 @@ const quickLinks = [
   { name: 'Loan Products', path: '/loans' },
   { name: 'Debt Consolidation', path: '/debt-consolidation' },
   { name: 'Apply Now', path: '/apply' },
+  { name: 'Upload Documents', path: '/upload-documents' },
+  { name: 'Track Application', path: '/track' },
   { name: 'EMI Calculator', path: '/calculator' },
 ];
 

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { HiArrowLeft, HiMail, HiDocumentDownload } from 'react-icons/hi';
 import api from '../../api';
 
+const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '') || '';
 const statusColors = { pending: 'bg-yellow-100 text-yellow-700', under_review: 'bg-purple-100 text-purple-700', approved: 'bg-green-100 text-green-700', rejected: 'bg-red-100 text-red-700' };
 const statusOptions = ['pending', 'under_review', 'approved', 'rejected'];
 
@@ -108,13 +109,18 @@ export default function ApplicationDetail() {
             </div>
           </Section>
 
-          <Section title="Uploaded Documents">
+          <Section title={`Uploaded Documents (${['governmentIdFront', 'governmentIdBack', 'paystub', 'bankStatement'].filter(d => app.documents?.[d]).length}/4)`}>
             <div className="grid sm:grid-cols-2 gap-4">
-              {['governmentIdFront', 'governmentIdBack', 'paystub', 'bankStatement'].map(doc => (
-                <div key={doc} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <span className="text-sm capitalize">{doc.replace(/([A-Z])/g, ' $1').trim()}</span>
-                  {app.documents?.[doc] ? (
-                    <a href={`/uploads/${app.documents[doc]}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary text-sm hover:underline">
+              {[
+                { key: 'governmentIdFront', label: 'Government ID (Front)' },
+                { key: 'governmentIdBack', label: 'Government ID (Back)' },
+                { key: 'paystub', label: 'Recent Pay Stub' },
+                { key: 'bankStatement', label: 'Bank Statement' },
+              ].map(({ key, label }) => (
+                <div key={key} className={`flex items-center justify-between p-3 rounded-lg border ${app.documents?.[key] ? 'bg-green-50/60 border-green-200' : 'bg-gray-50 border-gray-100'}`}>
+                  <span className="text-sm font-medium text-dark">{label}</span>
+                  {app.documents?.[key] ? (
+                    <a href={`${API_BASE}/uploads/${app.documents[key]}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary text-sm font-medium hover:underline">
                       <HiDocumentDownload className="w-4 h-4" /> View
                     </a>
                   ) : (

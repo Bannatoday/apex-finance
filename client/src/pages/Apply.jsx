@@ -232,6 +232,12 @@ export default function Apply() {
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h1 className="text-3xl sm:text-4xl font-heading font-bold text-white mb-4">Apply for a Loan</h1>
           <p className="text-gray-300">Complete the form below. It takes less than 5 minutes. No documents needed upfront.</p>
+          <p className="text-sm text-gray-300/90 mt-2">
+            Have your documents ready now?{' '}
+            <Link to="/upload-documents" className="text-secondary underline hover:text-secondary-light font-medium">
+              Submit your form &amp; upload documents here
+            </Link>
+          </p>
         </div>
       </section>
 

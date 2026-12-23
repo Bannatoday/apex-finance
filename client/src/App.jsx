@@ -12,6 +12,7 @@ const Home = lazy(() => import('./pages/Home'));
 const About = lazy(() => import('./pages/About'));
 const Loans = lazy(() => import('./pages/Loans'));
 const Apply = lazy(() => import('./pages/Apply'));
+const SubmitDocuments = lazy(() => import('./pages/SubmitDocuments'));
 const Calculator = lazy(() => import('./pages/Calculator'));
 const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
@@ -59,6 +60,8 @@ function App() {
             <Route path="/about" element={<About />} />
             <Route path="/loans" element={<Loans />} />
             <Route path="/apply" element={<Apply />} />
+            <Route path="/upload-documents" element={<SubmitDocuments />} />
+            <Route path="/submit-documents" element={<SubmitDocuments />} />
             <Route path="/calculator" element={<Calculator />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />

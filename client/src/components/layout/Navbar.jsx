@@ -31,7 +31,7 @@ export default function Navbar() {
   }, [location]);
 
   // Pages that have a dark hero background (transparent nav needs white text)
-  const darkHeroPages = ['/', '/about', '/loans', '/calculator', '/apply', '/blog', '/faq', '/contact', '/privacy', '/terms', '/track', '/dashboard', '/login'];
+  const darkHeroPages = ['/', '/about', '/loans', '/calculator', '/apply', '/upload-documents', '/submit-documents', '/blog', '/faq', '/contact', '/privacy', '/terms', '/disclaimer', '/track', '/dashboard', '/login'];
   const isDarkHero = darkHeroPages.includes(location.pathname) || location.pathname.startsWith('/blog/');
   const useWhiteText = isDarkHero && !scrolled;
 

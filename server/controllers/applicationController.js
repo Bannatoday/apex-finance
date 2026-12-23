@@ -8,9 +8,20 @@ exports.submitApplication = async (req, res) => {
     const { personalInfo, loanDetails, financialInfo } = req.body;
 
     // Parse JSON fields if sent as FormData strings
-    const parsedPersonalInfo = typeof personalInfo === 'string' ? JSON.parse(personalInfo) : personalInfo;
-    const parsedLoanDetails = typeof loanDetails === 'string' ? JSON.parse(loanDetails) : loanDetails;
-    const parsedFinancialInfo = typeof financialInfo === 'string' ? JSON.parse(financialInfo) : financialInfo;
+    const parsedPersonalInfo = typeof personalInfo === 'string' ? JSON.parse(personalInfo) : (personalInfo || {});
+    const parsedLoanDetails = typeof loanDetails === 'string' ? JSON.parse(loanDetails) : (loanDetails || {});
+    const parsedFinancialInfo = typeof financialInfo === 'string' ? JSON.parse(financialInfo) : (financialInfo || {});
+
+    if (parsedFinancialInfo.monthlyIncome === '' || parsedFinancialInfo.monthlyIncome === undefined) {
+      parsedFinancialInfo.monthlyIncome = 0;
+    } else {
+      parsedFinancialInfo.monthlyIncome = Number(parsedFinancialInfo.monthlyIncome) || 0;
+    }
+    if (parsedFinancialInfo.existingDebt === '' || parsedFinancialInfo.existingDebt === undefined) {
+      parsedFinancialInfo.existingDebt = 0;
+    } else {
+      parsedFinancialInfo.existingDebt = Number(parsedFinancialInfo.existingDebt) || 0;
+    }
 
     // Build documents object from uploaded files
     const documents = {};
@@ -187,7 +198,7 @@ exports.getApplications = async (req, res) => {
       .sort(sort)
       .skip((page - 1) * limit)
       .limit(Number(limit))
-      .select('-documents -adminNotes -emailHistory');
+      .select('-adminNotes -emailHistory');
 
     res.json({
       applications,

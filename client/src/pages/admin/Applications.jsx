@@ -107,6 +107,7 @@ export default function Applications() {
                 <th className="px-6 py-3 text-left font-medium text-muted">Applicant</th>
                 <th className="px-6 py-3 text-left font-medium text-muted">Loan Type</th>
                 <th className="px-6 py-3 text-left font-medium text-muted">Amount</th>
+                <th className="px-6 py-3 text-left font-medium text-muted">Docs</th>
                 <th className="px-6 py-3 text-left font-medium text-muted">Date</th>
                 <th className="px-6 py-3 text-left font-medium text-muted">Status</th>
                 <th className="px-6 py-3 text-left font-medium text-muted">Actions</th>
@@ -116,18 +117,26 @@ export default function Applications() {
               {loading ? (
                 [...Array(5)].map((_, i) => (
                   <tr key={i} className="border-b border-gray-50">
-                    {[...Array(7)].map((_, j) => <td key={j} className="px-6 py-4"><div className="h-4 skeleton w-20" /></td>)}
+                    {[...Array(8)].map((_, j) => <td key={j} className="px-6 py-4"><div className="h-4 skeleton w-20" /></td>)}
                   </tr>
                 ))
               ) : apps.length === 0 ? (
-                <tr><td colSpan="7" className="px-6 py-10 text-center text-muted">No applications found.</td></tr>
+                <tr><td colSpan="8" className="px-6 py-10 text-center text-muted">No applications found.</td></tr>
               ) : (
-                apps.map(app => (
+                apps.map(app => {
+                  const docCount = ['governmentIdFront', 'governmentIdBack', 'paystub', 'bankStatement']
+                    .filter(k => app.documents?.[k]).length;
+                  return (
                   <tr key={app._id} className="border-b border-gray-50 hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-primary">{app.applicationId}</td>
                     <td className="px-6 py-4">{app.personalInfo.firstName} {app.personalInfo.lastName}</td>
                     <td className="px-6 py-4 capitalize">{app.loanDetails.type.replace('-', ' ')}</td>
                     <td className="px-6 py-4 font-medium">${Number(app.loanDetails.amount).toLocaleString()}</td>
+                    <td className="px-6 py-4">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${docCount > 0 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-muted'}`}>
+                        {docCount}/4
+                      </span>
+                    </td>
                     <td className="px-6 py-4 text-muted">{new Date(app.createdAt).toLocaleDateString('en-US')}</td>
                     <td className="px-6 py-4"><span className={`px-3 py-1 rounded-full text-xs font-medium ${statusColors[app.status]}`}>{app.status.replace('_', ' ')}</span></td>
                     <td className="px-6 py-4">
@@ -136,7 +145,8 @@ export default function Applications() {
                       </Link>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
