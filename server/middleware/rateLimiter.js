@@ -1,9 +1,10 @@
 const rateLimit = require('express-rate-limit');
 
-// General API rate limiter
+// General API rate limiter (exempt authenticated chunked testimonial uploads)
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100,
+  skip: (req) => req.originalUrl?.startsWith('/api/testimonials/chunk'),
   message: { message: 'Too many requests. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false

@@ -7,6 +7,9 @@ const fadeInUp = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, t
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.08 } } };
 
 const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '') || '';
+const CHUNK_SIZE = 4 * 1024 * 1024; // 4MB chunks for resilient high-latency uploads
+
+const formatMB = (bytes) => (bytes / (1024 * 1024)).toFixed(1);
 
 export default function TestimonialManagement() {
   const [testimonials, setTestimonials] = useState([]);
@@ -15,6 +18,7 @@ export default function TestimonialManagement() {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStats, setUploadStats] = useState(null);
   const [dragFile, setDragFile] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -42,6 +46,7 @@ export default function TestimonialManagement() {
     setVideoPreview(null);
     setEditing(null);
     setUploadProgress(0);
+    setUploadStats(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -56,6 +61,7 @@ export default function TestimonialManagement() {
     setVideoFile(null);
     setVideoPreview(null);
     setUploadProgress(0);
+    setUploadStats(null);
     setShowModal(true);
   };
 
@@ -77,33 +83,89 @@ export default function TestimonialManagement() {
     }
   };
 
+  const uploadVideoInChunks = async (file) => {
+    const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+    const uploadId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const startTime = Date.now();
+
+    for (let idx = 0; idx < totalChunks; idx++) {
+      const start = idx * CHUNK_SIZE;
+      const end = Math.min(start + CHUNK_SIZE, file.size);
+      const blob = file.slice(start, end);
+
+      let attempt = 0;
+      while (true) {
+        try {
+          const fd = new FormData();
+          fd.append('uploadId', uploadId);
+          fd.append('chunkIndex', String(idx));
+          fd.append('totalChunks', String(totalChunks));
+          fd.append('originalName', file.name);
+          fd.append('mimeType', file.type || 'video/mp4');
+          fd.append('totalSize', String(file.size));
+          if (idx === totalChunks - 1) {
+            fd.append('name', form.name);
+            fd.append('location', form.location);
+            fd.append('loanType', form.loanType);
+            fd.append('title', form.title);
+            if (editing) fd.append('editingId', editing._id);
+          }
+          fd.append('chunk', blob, file.name);
+
+          await api.post('/testimonials/chunk', fd, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            onUploadProgress: (progressEvent) => {
+              const chunkTotal = progressEvent.total || (end - start);
+              const chunkLoaded = Math.min(progressEvent.loaded, chunkTotal);
+              const totalLoaded = start + (end - start) * (chunkLoaded / chunkTotal);
+              const pct = Math.min(100, Math.round((totalLoaded * 100) / file.size));
+              const elapsedSec = Math.max(0.5, (Date.now() - startTime) / 1000);
+              const speedBps = totalLoaded / elapsedSec;
+              const remainingSec = speedBps > 0 ? Math.max(0, Math.round((file.size - totalLoaded) / speedBps)) : 0;
+
+              setUploadProgress(pct);
+              setUploadStats({
+                loadedBytes: totalLoaded,
+                totalBytes: file.size,
+                speedBps,
+                etaSeconds: remainingSec,
+                chunkLabel: `Part ${idx + 1}/${totalChunks}`,
+              });
+            },
+          });
+          break;
+        } catch (err) {
+          attempt++;
+          const status = err.response?.status;
+          if (attempt >= 3 || (status && status >= 400 && status < 500)) {
+            throw err;
+          }
+          await new Promise((r) => setTimeout(r, 1000 * attempt));
+        }
+      }
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!editing && !videoFile) return;
 
     setSaving(true);
     setUploadProgress(0);
-
-    const fd = new FormData();
-    fd.append('name', form.name);
-    fd.append('location', form.location);
-    fd.append('loanType', form.loanType);
-    fd.append('title', form.title);
-    if (videoFile) fd.append('video', videoFile);
+    setUploadStats(null);
 
     try {
-      const config = {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        onUploadProgress: (progressEvent) => {
-          const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          setUploadProgress(pct);
-        },
-      };
-
-      if (editing) {
-        await api.put(`/testimonials/${editing._id}`, fd, config);
+      if (videoFile) {
+        await uploadVideoInChunks(videoFile);
       } else {
-        await api.post('/testimonials', fd, config);
+        const fd = new FormData();
+        fd.append('name', form.name);
+        fd.append('location', form.location);
+        fd.append('loanType', form.loanType);
+        fd.append('title', form.title);
+        await api.put(`/testimonials/${editing._id}`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
       }
 
       setShowModal(false);
@@ -413,10 +475,18 @@ export default function TestimonialManagement() {
 
                 {/* Upload Progress */}
                 {saving && uploadProgress > 0 && (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="flex justify-between text-xs text-muted">
-                      <span>Uploading...</span>
-                      <span>{uploadProgress}%</span>
+                      <span>
+                        {uploadStats
+                          ? `${uploadStats.chunkLabel} • ${formatMB(uploadStats.loadedBytes)} / ${formatMB(uploadStats.totalBytes)} MB (${formatMB(uploadStats.speedBps)} MB/s)`
+                          : 'Uploading...'}
+                      </span>
+                      <span>
+                        {uploadStats && uploadStats.etaSeconds > 0 && uploadProgress < 100
+                          ? `~${uploadStats.etaSeconds}s left • ${uploadProgress}%`
+                          : `${uploadProgress}%`}
+                      </span>
                     </div>
                     <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                       <div

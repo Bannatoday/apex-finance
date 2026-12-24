@@ -86,4 +86,20 @@ const videoUpload = multer({
 
 const testimonialVideoUpload = videoUpload.single('video');
 
-module.exports = { upload, applicationUpload, blogImageUpload, testimonialVideoUpload };
+const chunkUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 6 * 1024 * 1024 // 6MB max per chunk
+  }
+});
+
+const testimonialChunkUpload = chunkUpload.single('chunk');
+
+module.exports = {
+  upload,
+  applicationUpload,
+  blogImageUpload,
+  testimonialVideoUpload,
+  testimonialChunkUpload,
+  testimonialsDir
+};
