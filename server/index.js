@@ -10,6 +10,9 @@ const { apiLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
 
+// Trust first reverse proxy (Caddy/Cloudflare) for accurate req.ip in rate limiters
+app.set('trust proxy', 1);
+
 // Connect to MongoDB
 connectDB();
 
@@ -23,8 +26,18 @@ app.use(helmet({
 app.use(mongoSanitize());
 
 // CORS
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    callback(new Error('Not allowed by CORS'));
+  },
   credentials: true
 }));
 
@@ -40,8 +53,11 @@ if (process.env.NODE_ENV !== 'production') {
 // Rate limiting
 app.use('/api', apiLimiter);
 
-// Static files — uploads
+// Static files — uploads (return 404 instead of SPA index.html for missing files)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', (req, res) => {
+  res.status(404).json({ message: 'File not found.' });
+});
 
 // API Routes
 app.use('/api/auth', require('./routes/auth'));
